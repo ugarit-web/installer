@@ -118,12 +118,6 @@ class NewCommand extends Command
             ->addOption('bun', null, InputOption::VALUE_NONE, 'Install and build NPM dependencies via Bun')
             ->addOption('yarn', null, InputOption::VALUE_NONE, 'Install and build NPM dependencies via Yarn')
             ->addOption('no-node', null, InputOption::VALUE_NONE, 'Skip installing and building NPM dependencies')
-            ->addOption('boost', null, InputOption::VALUE_NONE, 'Install Ugarit Boost to improve AI assisted coding')
-            ->addOption('no-boost', null, InputOption::VALUE_NONE, 'Skip Ugarit Boost installation')
-            ->addOption('guidelines', null, InputOption::VALUE_NONE, 'Install AI guidelines for Boost')
-            ->addOption('skills', null, InputOption::VALUE_NONE, 'Install agent skills for Boost')
-            ->addOption('mcp', null, InputOption::VALUE_NONE, 'Install MCP server configuration for Boost')
-            ->addOption('agent', null, InputOption::VALUE_IS_ARRAY | InputOption::VALUE_OPTIONAL, 'The AI agent(s) to configure for Boost', [])
             ->addOption('using', null, InputOption::VALUE_OPTIONAL, 'Install a custom starter kit from a community maintained package')
             ->addOption('force', 'f', InputOption::VALUE_NONE, 'Forces install even if the directory already exists');
     }
@@ -154,10 +148,6 @@ class NewCommand extends Command
 
         if (! $input->getOption('phpunit')) {
             $input->setOption('pest', true);
-        }
-
-        if (! $input->getOption('no-boost')) {
-            $input->setOption('boost', true);
         }
 
         if (! $input->getOption('no-node') &&
@@ -328,13 +318,6 @@ class NewCommand extends Command
                 options: ['Pest', 'PHPUnit'],
                 default: 'Pest',
             ) === 'Pest');
-        }
-
-        // Boost...
-        if (! $input->getOption('boost') && ! $input->getOption('no-boost')) {
-            $input->setOption('boost', confirm(
-                label: 'Do you want to install Ugarit Boost to improve AI assisted coding?',
-            ));
         }
     }
 
@@ -757,15 +740,6 @@ class NewCommand extends Command
                 $input->getOption('no-node') => [NodePackageManager::NPM, false],
                 default => $this->installNodeDependencies($directory, $input, $output),
             };
-
-            if ($input->getOption('boost') && ! $input->getOption('no-boost')) {
-                $this->installBoost($directory, $input, $output);
-            }
-
-            if ($input->getOption('boost') && ! $input->getOption('no-boost')) {
-                $this->configureBoostComposerScript();
-                $this->commitChanges('Configure Boost post-update script', $directory, $input, $output);
-            }
 
             $getStartedSteps = ["cd {$name}"];
 
@@ -1233,93 +1207,6 @@ PEST;
     }
 
     /**
-     * Install Ugarit Boost into the application.
-     */
-    protected function installBoost(string $directory, InputInterface $input, OutputInterface $output): void
-    {
-        $composerBinary = $this->findComposer();
-
-        $this->runCommands(
-            ['Boost installed' => $composerBinary.' require "ugarit/boost:^1.00.00|^2.5" --dev -W'],
-            $input,
-            $output,
-            workingPath: $directory,
-            taskLabel: 'Installing Ugarit Boost package',
-        );
-
-        $isInteractive = $input->isInteractive() && ! $input->getOption('no-interaction');
-
-        if ($isInteractive) {
-            $boostArgs = [];
-            if ($input->getOption('guidelines')) {
-                $boostArgs[] = '--guidelines';
-            }
-            if ($input->getOption('skills')) {
-                $boostArgs[] = '--skills';
-            }
-            if ($input->getOption('mcp')) {
-                $boostArgs[] = '--mcp';
-            }
-
-            $selectedAgents = (array) $input->getOption('agent');
-            foreach ($selectedAgents as $agent) {
-                $boostArgs[] = '--agent="'.$agent.'"';
-            }
-
-            $extraArgs = ! empty($boostArgs) ? ' '.implode(' ', $boostArgs) : '';
-            $ansi = $output->isDecorated() ? ' --ansi' : '';
-            $boostCommand = $this->phpBinary().' scribe boost:install'.$ansi.$extraArgs;
-
-            if ('\\' === DIRECTORY_SEPARATOR) {
-                $oldCwd = getcwd();
-                chdir($directory);
-                passthru($boostCommand);
-                if ($oldCwd !== false) {
-                    chdir($oldCwd);
-                }
-            } else {
-                $process = Process::fromShellCommandline($boostCommand, $directory, null, null, null);
-                if (Process::isTtySupported()) {
-                    try {
-                        $process->setTty(true);
-                    } catch (Throwable) {
-                    }
-                }
-                $process->run();
-            }
-        } else {
-            $boostArgs = [];
-            if ($input->getOption('guidelines')) {
-                $boostArgs[] = '--guidelines';
-            }
-            if ($input->getOption('skills')) {
-                $boostArgs[] = '--skills';
-            }
-            if ($input->getOption('mcp')) {
-                $boostArgs[] = '--mcp';
-            }
-
-            $selectedAgents = (array) $input->getOption('agent');
-            foreach ($selectedAgents as $agent) {
-                $boostArgs[] = '--agent="'.$agent.'"';
-            }
-
-            $extraArgs = ! empty($boostArgs) ? ' '.implode(' ', $boostArgs) : '';
-            $ansi = $output->isDecorated() ? ' --ansi' : '';
-
-            $this->runCommands(
-                ['Boost initialized' => $this->phpBinary().' scribe boost:install --no-interaction'.$ansi.$extraArgs],
-                $input,
-                $output,
-                workingPath: $directory,
-                taskLabel: 'Configuring Ugarit Boost for AI assisted coding',
-            );
-        }
-
-        $this->commitChanges('Install Ugarit Boost', $directory, $input, $output);
-    }
-
-    /**
      * Create a Git repository and commit the base Ugarit skeleton.
      *
      * @return void
@@ -1421,18 +1308,6 @@ PEST;
                     );
                 }
             }
-
-            return $content;
-        });
-    }
-
-    /**
-     * Add boost:update command to the post-update-cmd Composer script.
-     */
-    protected function configureBoostComposerScript(): void
-    {
-        $this->composer->modify(function (array $content) {
-            $content['scripts']['post-update-cmd'][] = '@php scribe boost:update --ansi';
 
             return $content;
         });

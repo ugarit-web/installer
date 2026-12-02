@@ -634,7 +634,7 @@ class NewCommandTest extends TestCase
         $dir = __DIR__.'/../'.$name;
 
         $cmd = sprintf(
-            '%s new %s --no-boost --database=sqlite --using=does-not-exist/totally-bogus-package',
+            '%s new %s --database=sqlite --using=does-not-exist/totally-bogus-package',
             escapeshellarg($bin),
             escapeshellarg($name)
         );

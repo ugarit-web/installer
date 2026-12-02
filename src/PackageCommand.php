@@ -90,7 +90,6 @@ class PackageCommand extends Command
             ->addOption('assets', null, InputOption::VALUE_NONE, 'Include assets')
             ->addOption('commands', null, InputOption::VALUE_NONE, 'Include commands')
             ->addOption('facade', null, InputOption::VALUE_NONE, 'Include a facade')
-            ->addOption('boost-skill', null, InputOption::VALUE_NONE, 'Include a Ugarit Boost skill')
             ->addOption('author-name', null, InputOption::VALUE_REQUIRED, 'Author name')
             ->addOption('author-email', null, InputOption::VALUE_REQUIRED, 'Author email')
             ->addOption('package-name', null, InputOption::VALUE_REQUIRED, 'Package name')
@@ -200,7 +199,7 @@ class PackageCommand extends Command
             $configureCommand .= ' --no-interaction';
         }
 
-        $booleanOptions = ['config', 'routes', 'views', 'translations', 'migrations', 'assets', 'commands', 'facade', 'boost-skill'];
+        $booleanOptions = ['config', 'routes', 'views', 'translations', 'migrations', 'assets', 'commands', 'facade'];
         $valueOptions = ['author-name', 'author-email', 'package-name', 'package-name-human', 'package-description', 'vendor-namespace', 'class-name'];
 
         foreach ($booleanOptions as $option) {
