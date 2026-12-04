@@ -703,7 +703,13 @@ class NewCommand extends Command
 
                 if ($migrate) {
                     if ($database === 'sqlite') {
-                        touch($directory.'/database/database.sqlite');
+                        $sqliteDir = $directory.'/storage/database';
+
+                        if (! is_dir($sqliteDir)) {
+                            mkdir($sqliteDir, 0755, true);
+                        }
+
+                        touch($sqliteDir.'/database.sqlite');
                     }
 
                     $commands = [
